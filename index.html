@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sequence Builder</title>
+<meta name="claude:search" content="A gamified algebra app where students build arithmetic and geometric sequences and watch exponential growth and decay unfold term by term. Sliders set the first term, common difference, ratio or percent rate, while bars grow on a chart and the explicit and recursive formulas update. Each tab has a predict-the-next-term check, and a Quest tab adds XP, levels, unlockable stages with stars, a 60-second sprint and badges, like a math game or sequences lab.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=IBM+Plex+Mono:wght@500&family=Zilla+Slab:wght@600;700&display=swap">
+<style>
+:root{color-scheme:light dark;
+ --bg:light-dark(#EDF1F4,#0F1720);--paper:light-dark(#FBFCFD,#15202B);--ink:light-dark(#16273A,#E2E9F0);--muted:light-dark(#566879,#94A4B4);--line:light-dark(#CBD5DE,#2B3A49);--grid:light-dark(#E4EAF0,#1E2B38);
+ --ar:light-dark(#2346C8,#8AA2FF);--ge:light-dark(#C9741C,#F0A55A);--gr:light-dark(#1C7F52,#52C78F);--de:light-dark(#A8357F,#E481C9);--pa:light-dark(#16273A,#E2E9F0);
+ --ok:light-dark(#1C7F52,#52C78F);--okbg:light-dark(#E3F3EB,#143225);--bad:light-dark(#B93A33,#F27A71);--badbg:light-dark(#F8E6E4,#3A1C1A);--tip:light-dark(#FBF1D9,#33290F);
+ --display:"Zilla Slab",Rockwell,Georgia,serif;--body:"Atkinson Hyperlegible","Segoe UI",system-ui,sans-serif;--mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;--k:var(--ar)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--body);overflow-x:clip}
+.wrap{max-width:1200px;margin:0 auto;padding:24px 16px 56px}
+h1,h2,h3{font-family:var(--display);margin:0;line-height:1.1;text-wrap:balance}
+h1{font-size:clamp(32px,5vw,48px)}h3{font-size:19px}
+p{margin:0}
+.lede{color:var(--muted);max-width:66ch;margin-top:6px}
+.tabs{display:flex;gap:4px;margin-top:18px;border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:thin}
+.tab{font:inherit;font-weight:700;background:none;border:0;border-bottom:4px solid transparent;color:var(--muted);padding:12px 12px 9px;cursor:pointer;white-space:nowrap;min-height:44px}
+.tab .n{font-family:var(--mono);font-size:13px;margin-right:6px}
+.tab[aria-selected=true]{color:var(--ink);border-bottom-color:var(--c)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--k);outline-offset:2px}
+.panel{padding-top:22px}
+.big{font-size:17px;max-width:72ch;margin-bottom:18px}
+.big b{font-family:var(--display);font-size:20px;color:var(--k)}
+.lab{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:18px;align-items:start}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;margin-top:18px}
+@media(max-width:880px){.lab,.two{grid-template-columns:minmax(0,1fr)}}
+.sheet{background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:16px}
+.side{display:flex;flex-direction:column;gap:18px}
+.sub{color:var(--muted);font-size:14px;margin-top:2px}
+svg.chart{width:100%;display:block;margin-top:10px}
+.tiles{display:flex;flex-wrap:wrap;align-items:center;gap:4px 2px;min-height:58px}
+.tile{display:flex;flex-direction:column;align-items:center;padding:6px 10px;border-radius:6px;background:color-mix(in srgb,var(--k) 12%,var(--paper));border:1.5px solid var(--k);font-family:var(--mono);font-size:16px;font-variant-numeric:tabular-nums;transition:transform .25s}
+.tile small{font-family:var(--body);font-size:12px;color:var(--muted)}
+.tile.hid{border-style:dashed;background:none;color:var(--muted)}
+.tile.new{transform:scale(1.12)}
+.op{font-family:var(--mono);font-size:13px;color:var(--k);padding:0 3px;font-weight:700}
+.controls{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.btn{font:inherit;font-weight:700;font-size:15px;min-height:44px;padding:8px 16px;border-radius:6px;border:1.5px solid var(--ink);background:var(--paper);color:var(--ink);cursor:pointer}
+.btn.pri{background:var(--k);border-color:var(--k);color:light-dark(#fff,#0F1720)}
+.btn:disabled{opacity:.45;cursor:default}
+.slider{display:flex;flex-direction:column;gap:2px;padding:10px 12px;background:var(--bg);border-radius:6px;margin-top:10px}
+.slider label{font-weight:700;font-size:15px;display:flex;justify-content:space-between;gap:8px}
+.slider output{font-family:var(--mono);color:var(--k)}
+.slider input[type=range]{width:100%;accent-color:var(--k);min-height:32px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
+.chip{font:inherit;font-size:14px;min-height:40px;padding:6px 12px;border-radius:999px;border:1.5px solid var(--line);background:var(--paper);color:var(--ink);cursor:pointer}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+input[type=text],input[type=number],select{font:inherit;font-size:16px;min-height:44px;padding:6px 10px;border:1.5px solid var(--line);border-radius:6px;background:var(--paper);color:var(--ink)}
+input.ans{width:9em;font-family:var(--mono)}
+.f{font-family:var(--mono);font-size:18px;padding:10px 12px;background:var(--bg);border-radius:6px;margin-top:8px;overflow-x:auto;white-space:nowrap}
+.f .lbl{display:block;font-family:var(--body);font-size:13px;color:var(--muted);font-weight:700;white-space:normal}
+.words{margin-top:10px;font-size:15px}
+.fb{margin-top:10px;padding:10px 12px;border-radius:6px;font-size:15px}
+.fb:empty{display:none}
+.fb.good{background:var(--okbg)}.fb.badf{background:var(--badbg)}.fb.tipb{background:var(--tip)}
+.q{margin-top:12px}
+.q label{display:block;font-weight:700;margin-bottom:4px}
+.work{font-family:var(--mono);font-size:15px}
+.note{font-size:13px;color:var(--muted);margin-top:8px}
+.check{display:flex;gap:8px;align-items:center;margin-top:10px;font-size:15px;min-height:32px}
+.check input{width:20px;height:20px;accent-color:var(--k)}
+.facts{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px}
+.fact{flex:1 1 140px;padding:10px 12px;border-radius:6px;background:var(--bg)}
+.fact b{display:block;font-family:var(--mono);font-size:20px;color:var(--k)}
+.fact span{font-size:13px;color:var(--muted)}
+/* pattern detective */
+.gaps{display:grid;gap:4px;margin-top:12px;overflow-x:auto;padding-bottom:4px}
+.gaps .r{display:flex;align-items:center;gap:0}
+.gaps .h{width:7.5em;flex:none;font-size:13px;color:var(--muted);font-weight:700}
+.gaps .c{width:4.4em;flex:none;text-align:center;font-family:var(--mono);font-size:15px}
+.gaps .r.t .c{background:var(--bg);border-radius:6px;padding:6px 0;font-size:17px}
+.gaps .r.d .c,.gaps .r.q .c{transform:translateX(2.2em);font-size:13px}
+.verdict{margin-top:14px;padding:12px 14px;border-radius:6px;background:color-mix(in srgb,var(--k) 12%,var(--paper));border-left:5px solid var(--k)}
+.verdict strong{font-family:var(--display);font-size:20px;display:block}
+/* practice */
+.pq{font-size:18px;margin-top:6px}
+.pq .seq{font-family:var(--mono);font-size:20px;display:block;margin:8px 0}
+.mc{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;margin-top:12px}
+.mc button{font:inherit;font-family:var(--mono);font-size:16px;text-align:left;min-height:48px;padding:10px 14px;border-radius:6px;border:1.5px solid var(--line);background:var(--paper);color:var(--ink);cursor:pointer}
+.mc button.right{background:var(--ok);border-color:var(--ok);color:light-dark(#fff,#0F1720)}
+.mc button.wrong{background:var(--bad);border-color:var(--bad);color:light-dark(#fff,#0F1720)}
+.score{display:flex;gap:16px;flex-wrap:wrap;font-family:var(--mono);font-size:14px;color:var(--muted)}
+.score b{color:var(--ink);font-size:18px}
+.std{font-family:var(--mono);font-size:13px;color:var(--muted);margin-top:10px}
+header{display:flex;flex-wrap:wrap;gap:16px;align-items:end;justify-content:space-between}
+.hud{display:flex;align-items:center;gap:12px;padding:10px 14px;background:var(--paper);border:1px solid var(--line);border-radius:12px;flex:0 1 380px}
+.lvl{width:50px;height:50px;border-radius:50%;background:var(--ar);color:light-dark(#fff,#0F1720);display:grid;place-items:center;font-family:var(--display);font-size:24px;font-weight:700;flex:none}
+.hb{flex:1}.ht{display:flex;justify-content:space-between;gap:8px;font-size:14px;flex-wrap:wrap}.ht span{font-family:var(--mono);color:var(--muted)}
+.bar{height:10px;border-radius:5px;background:var(--bg);overflow:hidden;margin-top:5px}.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--ar),var(--gr));transition:width .5s}
+.streak{text-align:center;font-family:var(--mono);flex:none}.streak b{display:block;font-size:24px;color:var(--ge);line-height:1.1}.streak span{font-size:12px;color:var(--muted)}
+.map{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-top:14px}
+.node{font:inherit;text-align:left;cursor:pointer;padding:14px;border-radius:12px;border:2px solid var(--c);background:color-mix(in srgb,var(--c) 10%,var(--paper));color:var(--ink);display:flex;flex-direction:column;gap:2px}
+.node .num{font-family:var(--mono);font-size:13px;color:var(--c);font-weight:700}
+.node b{font-family:var(--display);font-size:19px}
+.node .stars{font-size:22px;letter-spacing:2px;color:var(--ge);margin-top:4px}
+.node[disabled]{opacity:.5;cursor:not-allowed;border-style:dashed}
+.node.cur{box-shadow:0 0 0 3px var(--c)}
+.badges{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:12px;margin-top:12px}
+.bdg{display:flex;flex-direction:column;align-items:center;text-align:center;gap:2px;font-size:12px;color:var(--muted);line-height:1.3}
+.bdg b{font-size:13px}
+.bdg i{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-family:var(--mono);font-weight:700;font-size:15px;border:2px dashed var(--line);color:var(--muted);margin-bottom:4px}
+.bdg.on i{border:3px solid var(--c);background:color-mix(in srgb,var(--c) 20%,var(--paper));color:var(--ink)}
+.bdg.on b{color:var(--ink)}
+#toasts{position:fixed;right:16px;bottom:16px;display:flex;flex-direction:column;gap:8px;z-index:9;pointer-events:none;max-width:calc(100vw - 32px)}
+.toast{background:var(--ink);color:var(--paper);padding:10px 16px;border-radius:8px;font-weight:700;box-shadow:0 6px 20px rgb(0 0 0/.2);animation:pop .3s ease-out}
+.toast.big{background:var(--ge);color:#16273A;font-size:18px}
+@keyframes pop{from{transform:translateY(12px) scale(.9);opacity:0}}
+.dots{display:flex;gap:6px}.dots i{width:16px;height:16px;border-radius:50%;background:var(--line)}.dots i.ok{background:var(--ok)}.dots i.no{background:var(--bad)}.dots i.now{outline:2px solid var(--k);outline-offset:2px}
+.qtop{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;min-height:28px}
+.timer{font-family:var(--mono);font-size:24px;font-weight:700;color:var(--k);margin-right:10px}
+.result{text-align:center;padding:12px 0}.result .stars{font-size:46px;color:var(--ge);letter-spacing:6px}.result .words{max-width:50ch;margin:8px auto 0}
+.confirm{margin-top:10px;padding:10px 12px;border-radius:6px;background:var(--badbg);font-size:15px}
+@media(prefers-reduced-motion:reduce){.toast{animation:none}.bar i{transition:none}}
+@media(prefers-reduced-motion:reduce){.tile{transition:none}}
+</style></head><body>
+<div class="wrap">
+<header><div>
+ <h1>Sequence Builder</h1>
+ <p class="lede">Build a sequence, watch it grow or shrink one term at a time, and connect the pattern to its explicit and recursive formulas. Topic A: Linear and Exponential Sequences.</p>
+</div>
+ <div class="hud" aria-label="Your progress"><div class="lvl" id="hud-lvl">1</div><div class="hb"><div class="ht"><b id="hud-title">Pattern Rookie</b><span id="hud-xp"></span></div><div class="bar"><i id="hud-bar"></i></div></div><div class="streak"><b id="hud-streak">0</b><span>streak</span></div></div>
+</header>
+<nav class="tabs" role="tablist" id="tabs"></nav>
+
+<section class="panel" id="p-patterns" style="--k:var(--pa)">
+ <p class="big"><b>Pattern detective.</b> Type any list of numbers. The detective checks the gaps between terms: a constant difference means arithmetic, a constant ratio means geometric.</p>
+ <div class="lab">
+  <div class="sheet">
+   <h3>Your sequence</h3>
+   <div class="row"><input type="text" id="pd-in" value="2, 5, 8, 11, 14" aria-label="Sequence terms, separated by commas" style="flex:1 1 220px;font-family:var(--mono)"><button class="btn pri" id="pd-go">Check pattern</button></div>
+   <div class="row" id="pd-pre"></div>
+   <div class="gaps" id="pd-gaps"></div>
+   <svg class="chart" id="pd-svg" role="img" aria-label="Chart of the sequence and its predicted terms"></svg>
+  </div>
+  <div class="side">
+   <div class="sheet" id="pd-out"></div>
+   <div class="sheet">
+    <h3>Should you believe patterns?</h3>
+    <p class="words">Put points on a circle and join every pair with a line. The regions inside go 1, 2, 4, 8, 16, which looks like doubling. With 6 points you get 31, not 32. A few terms can suggest a rule, but only a rule tells you for sure what comes next.</p>
+    <div class="row"><button class="chip" id="pd-circle">Try 1, 2, 4, 8, 16, 31</button></div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="panel" id="p-arithmetic" hidden style="--k:var(--ar)"></section>
+<section class="panel" id="p-geometric" hidden style="--k:var(--ge)"></section>
+<section class="panel" id="p-growth" hidden style="--k:var(--gr)"></section>
+<section class="panel" id="p-decay" hidden style="--k:var(--de)"></section>
+
+<section class="panel" id="p-practice" hidden style="--k:var(--ar)">
+ <p class="big"><b>Quest.</b> Clear levels to unlock the next one, race the clock in a sprint, or practice freely. Right answers earn XP, streaks earn bonus XP, and milestones earn badges.</p>
+ <div class="row" id="q-modes" style="margin-top:0"></div>
+ <div id="q-map" class="map"></div>
+ <div class="lab" style="margin-top:18px">
+  <div class="sheet" id="q-play">
+   <div class="qtop"><span id="q-title" class="sub"></span><span id="q-prog"></span></div>
+   <div class="row" id="pr-cats" hidden></div>
+   <div id="pr-q" class="q"></div>
+   <div id="pr-a"></div>
+   <div class="fb" id="pr-fb"></div>
+   <div class="controls"><button class="btn" id="pr-hint">Hint</button><button class="btn pri" id="pr-next">Next question</button></div>
+  </div>
+  <div class="side">
+   <div class="sheet"><h3>Trophy case</h3><div class="badges" id="q-badges"></div>
+    <div class="score" id="pr-score" style="margin-top:14px"></div>
+    <div class="row"><button class="chip" id="q-reset">Reset my progress</button></div>
+    <div class="confirm" id="q-reset-ok" hidden>This clears your XP, stars and badges on this device. <div class="row"><button class="btn" id="q-reset-yes">Yes, reset</button><button class="btn" id="q-reset-no">Keep my progress</button></div></div>
+   </div>
+   <div class="sheet"><h3>Quick reference</h3>
+    <div class="f"><span class="lbl">Arithmetic: add d each time</span>a<sub>n</sub> = a<sub>1</sub> + d(n − 1)</div>
+    <div class="f"><span class="lbl">Geometric: multiply by r each time</span>a<sub>n</sub> = a<sub>1</sub> · r<sup>n − 1</sup></div>
+    <div class="f"><span class="lbl">Growth by rate r per period</span>f(t) = P(1 + r)<sup>t</sup></div>
+    <div class="f"><span class="lbl">Decay by rate r per period</span>f(t) = P(1 − r)<sup>t</sup></div>
+   </div>
+  </div>
+ </div>
+</section>
+<p class="std">Standards: F-IF.A.1, F-IF.A.2, F-IF.A.3, F-IF.B.6, F-BF.A.1a, F-LE.A.1, F-LE.A.2, F-LE.A.3</p>
+</div>
+<div id="toasts" aria-live="polite"></div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const M=s=>String(s).replace(/-/g,'−');
+function fmt(x,dp=2){
+ if(!isFinite(x))return '∞';
+ const r=Math.round(x*1e8)/1e8;
+ if(Math.abs(r)>=1e12)return M((x/1e12).toFixed(2))+' trillion';
+ return M(r.toLocaleString('en-US',{maximumFractionDigits:Number.isInteger(r)?0:dp}));
+}
+function compact(x){const a=Math.abs(x);
+ if(a>=1e9)return M(+(x/1e9).toFixed(1)+'B');if(a>=1e6)return M(+(x/1e6).toFixed(1)+'M');if(a>=1e4)return M(+(x/1e3).toFixed(1)+'k');
+ return M(+x.toFixed(a<10?2:1));}
+const pm=d=>d<0?'− '+fmt(-d,4):'+ '+fmt(d,4);
+const par=x=>x<0?'('+fmt(x,4)+')':fmt(x,4);
+function parseNum(s){s=String(s).replace(/[−–]/g,'-').replace(/[$,\s]/g,'');
+ if(/^-?\d*\.?\d+\/-?\d*\.?\d+$/.test(s)){const[a,b]=s.split('/');return +a/+b}
+ return s===''?NaN:+s;}
+const close=(u,a)=>Math.abs(u-a)<=Math.max(0.011,Math.abs(a)*0.002);
+const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+
+/* ---------- game ---------- */
+const GKEY='seqb-game';
+const fresh=()=>({xp:0,b:{},stars:{},sprint:0,cnt:{ar:0,ge:0,ex:0,mix:0},det:[],ytk:{},yt:{},s:0,best:0,c:0,n:0});
+const GS=fresh();
+try{Object.assign(GS,JSON.parse(localStorage.getItem(GKEY))||{})}catch(e){}
+const gsave=()=>{try{localStorage.setItem(GKEY,JSON.stringify(GS))}catch(e){}};
+const TITLES=['Pattern Rookie','Term Tracker','Difference Finder','Ratio Ranger','Formula Builder','Growth Hacker','Decay Detective','Exponential Expert','Sequence Master'];
+const need=L=>50*L*(L-1),lvl=x=>{let L=1;while(need(L+1)<=x)L++;return L},ttl=L=>TITLES[Math.min(L-1,TITLES.length-1)];
+function hud(){const L=lvl(GS.xp),a=need(L),b=need(L+1);$('hud-lvl').textContent=L;$('hud-title').textContent=ttl(L);$('hud-xp').textContent=`${GS.xp-a} / ${b-a} XP`;$('hud-bar').style.width=((GS.xp-a)/(b-a)*100)+'%';$('hud-streak').textContent=GS.s}
+function toast(h,big){const t=document.createElement('div');t.className='toast'+(big?' big':'');t.innerHTML=h;$('toasts').append(t);setTimeout(()=>t.remove(),big?3200:1700)}
+function addXP(n,why){const L=lvl(GS.xp);GS.xp+=n;toast(`+${n} XP${why?' · '+why:''}`);const L2=lvl(GS.xp);if(L2>L)toast(`Level up! Level ${L2}: ${ttl(L2)}`,1);gsave();hud()}
+const BADGES=[
+ ['first','First steps','1','--ar','First right answer',()=>GS.c>=1],
+ ['det','Pattern detective','?','--pa','Check 3 sequences in Patterns',()=>GS.det.length>=3],
+ ['ar','Arithmetic ace','+d','--ar','10 arithmetic right',()=>(GS.cnt.ar||0)>=10],
+ ['ge','Ratio ranger','×r','--ge','10 geometric right',()=>(GS.cnt.ge||0)>=10],
+ ['ex','Growth guru','%','--gr','10 growth or decay right',()=>(GS.cnt.ex||0)>=10],
+ ['explore','Explorer','4/4','--de','Predict right in all 4 building tabs',()=>Object.keys(GS.ytk).length>=4],
+ ['fire','On fire','5×','--ge','Streak of 5',()=>GS.best>=5],
+ ['unstop','Unstoppable','10×','--de','Streak of 10',()=>GS.best>=10],
+ ['speed','Speedster','60s','--gr','8 or more in a sprint',()=>GS.sprint>=8],
+ ['boss','Sequence master','★','--ge','Beat the boss level',()=>(GS.stars[6]||0)>0]];
+function badges(){BADGES.forEach(b=>{if(!GS.b[b[0]]&&b[5]()){GS.b[b[0]]=1;gsave();toast(`Badge earned: ${b[1]}`,1)}});
+ $('q-badges').innerHTML=BADGES.map(b=>`<div class="bdg${GS.b[b[0]]?' on':''}" style="--c:var(${b[3]})"><i>${b[2]}</i><b>${b[1]}</b><span>${b[4]}</span></div>`).join('')}
+
+/* ---------- chart ---------- */
+function nice(span){const p=10**Math.floor(Math.log10(span)),m=span/p;return (m<=1.5?1:m<=3?2:m<=7?5:10)*p}
+function chart(svg,o){
+ const W=svg.clientWidth||600,H=Math.round(Math.min(340,Math.max(220,W*.52)));
+ svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.setAttribute('height',H);
+ const L=58,R=12,T=22,B=40,pts=o.pts,n=pts.length;
+ let vs=pts.map(p=>p.v).concat(o.cmp||[],o.hline?[o.hline.v]:[],[0]).filter(isFinite);
+ let lo=Math.min(...vs),hi=Math.max(...vs);if(hi===lo)hi=lo+1;
+ const st=nice((hi-lo)/5);lo=Math.floor(lo/st)*st;hi=Math.ceil(hi/st)*st;
+ const y=v=>T+(hi-v)/(hi-lo)*(H-T-B),bw=(W-L-R)/n,x=i=>L+bw*(i+.5),y0=y(0);
+ const col=o.color;let s='';
+ for(let v=lo;v<=hi+st/2;v+=st){const yy=y(v);s+=`<line x1="${L}" x2="${W-R}" y1="${yy}" y2="${yy}" stroke="var(--grid)"/><text x="${L-6}" y="${yy+4}" text-anchor="end" font-size="12" fill="var(--muted)" font-family="IBM Plex Mono,monospace">${compact(v)}</text>`}
+ s+=`<line x1="${L}" x2="${W-R}" y1="${y0}" y2="${y0}" stroke="var(--muted)"/>`;
+ const every=Math.ceil(n/Math.floor((W-L-R)/34));
+ pts.forEach((p,i)=>{if(i%every===0)s+=`<text x="${x(i)}" y="${H-B+18}" text-anchor="middle" font-size="12" fill="var(--muted)" font-family="IBM Plex Mono,monospace">${p.n}</text>`});
+ s+=`<text x="${(L+W-R)/2}" y="${H-4}" text-anchor="middle" font-size="12" fill="var(--muted)">${o.xl||'n (term number)'}</text>`;
+ if(o.hline){const yy=y(o.hline.v);s+=`<line x1="${L}" x2="${W-R}" y1="${yy}" y2="${yy}" stroke="var(--ink)" stroke-dasharray="6 5" opacity=".6"/><text x="${L+6}" y="${yy-6}" font-size="12" fill="var(--ink)">${o.hline.l}</text>`}
+ const shown=o.reveal??n,lab=n<=12&&bw>40;
+ pts.forEach((p,i)=>{if(i>=shown||!isFinite(p.v))return;const yy=y(p.v),g=o.ghost!=null&&i>=o.ghost;
+  s+=`<rect x="${x(i)-bw*.3}" y="${Math.min(yy,y0)}" width="${bw*.6}" height="${Math.max(1,Math.abs(y0-yy))}" rx="3" fill="${col}" opacity="${g?.18:.28}" ${g?'stroke-dasharray="4 3" stroke="'+col+'"':''}/>`});
+ const line=pts.slice(0,shown).map((p,i)=>`${x(i)},${y(p.v)}`).join(' ');
+ s+=`<polyline points="${line}" fill="none" stroke="${col}" stroke-width="2.5"/>`;
+ if(o.cmp){const cl=o.cmp.slice(0,shown).map((v,i)=>`${x(i)},${y(v)}`).join(' ');
+  s+=`<polyline points="${cl}" fill="none" stroke="var(--muted)" stroke-width="2" stroke-dasharray="6 4"/>`;
+  o.cmp.slice(0,shown).forEach((v,i)=>s+=`<circle cx="${x(i)}" cy="${y(v)}" r="3.5" fill="var(--muted)"/>`)}
+ pts.forEach((p,i)=>{if(i>=shown||!isFinite(p.v))return;const yy=y(p.v),g=o.ghost!=null&&i>=o.ghost;
+  s+=`<circle cx="${x(i)}" cy="${yy}" r="${i===shown-1&&o.reveal!=null?7:5}" fill="${g?'var(--paper)':col}" stroke="${col}" stroke-width="2"/>`;
+  if(lab)s+=`<text x="${x(i)}" y="${p.v>=0?yy-11:yy+20}" text-anchor="middle" font-size="12" font-weight="700" fill="var(--ink)" font-family="IBM Plex Mono,monospace">${compact(p.v)}</text>`});
+ svg.innerHTML=s;
+}
+
+/* ---------- tabs ---------- */
+const TABS=[['patterns','Patterns','--pa'],['arithmetic','Arithmetic','--ar'],['geometric','Geometric','--ge'],['growth','Exponential growth','--gr'],['decay','Exponential decay','--de'],['practice','Quest','--ar']];
+$('tabs').innerHTML=TABS.map(([id,l,c],i)=>`<button class="tab" role="tab" id="t-${id}" style="--c:var(${c})" aria-selected="false"><span class="n">${i+1}</span>${l}</button>`).join('');
+function show(id){if(!TABS.some(t=>t[0]===id))id='arithmetic';
+ TABS.forEach(([t])=>{$('p-'+t).hidden=t!==id;$('t-'+t).setAttribute('aria-selected',t===id)});
+ if(location.hash.slice(1)!==id)history.replaceState(null,'','#'+id);
+ redraw[id]?.();}
+const redraw={};
+
+/* ---------- explorers ---------- */
+const RS=[-3,-2,-0.5,0.5,1.5,2,3,4,10],RL=['−3','−2','−1/2','1/2','1.5','2','3','4','10'];
+const EX={
+ arithmetic:{s:1,dp:2,intro:'<b>Arithmetic sequences</b> add the same number, the common difference d, every step. The points line up in a straight line, so arithmetic sequences are linear.',
+  params:[{k:'a',l:'First term',min:-20,max:30,step:1,v:3},{k:'d',l:'Common difference d',min:-10,max:10,step:.5,v:4},{k:'N',l:'Terms to show',min:3,max:15,step:1,v:8}],
+  presets:[['Count by 3s',{a:3,d:3}],['Steps down',{a:20,d:-3}],['Theater seats: 12 then +2 a row',{a:12,d:2}],['Half steps',{a:1,d:.5}]],
+  f:(p,n)=>p.a+p.d*(n-p.s),op:p=>pm(p.d).replace(' ',''),
+  forms(p){const v=p.s?'(n − 1)':'n',c=p.d===0?`a<sub>n</sub> = ${fmt(p.a)}`:`a<sub>n</sub> = ${fmt(p.a)} ${pm(p.d)}${v}`;
+   return{ex:c,rec:`a<sub>${p.s}</sub> = ${fmt(p.a)}, &nbsp;a<sub>n+1</sub> = a<sub>n</sub> ${pm(p.d)}`,
+   words:p.d===0?'Every term is the same: d = 0 gives a constant sequence.':`Each term is ${fmt(Math.abs(p.d))} ${p.d>0?'more':'less'} than the one before, so the graph is a straight line that ${p.d>0?'rises':'falls'} by ${fmt(Math.abs(p.d))} each step.`}},
+  work(p,n){const k=n-p.s;return `a<sub>${n}</sub> = ${fmt(p.a)} ${pm(p.d)}(${n}${p.s?' − 1':''}) = ${fmt(p.a)} ${pm(p.d*k)} = <b>${fmt(this.f(p,n))}</b>`},
+  far:20},
+ geometric:{s:1,dp:4,intro:'<b>Geometric sequences</b> multiply by the same number, the common ratio r, every step. The graph curves: it races upward when r is bigger than 1 and shrinks toward 0 when r is between 0 and 1.',
+  params:[{k:'a',l:'First term',min:-10,max:64,step:1,v:2},{k:'r',l:'Common ratio r',opts:RS,lbls:RL,v:5},{k:'N',l:'Terms to show',min:3,max:12,step:1,v:7}],
+  presets:[['Doubling from 1',{a:1,r:2}],['Tripling from 2',{a:2,r:3}],['Halving from 64',{a:64,r:.5}],['Flip-flop: r = −2',{a:1,r:-2}]],
+  f:(p,n)=>p.a*p.r**(n-p.s),op:p=>'×'+(RL[RS.indexOf(p.r)]??fmt(p.r)),
+  forms(p){const rl=RL[RS.indexOf(p.r)]??fmt(p.r),e=p.s?'n − 1':'n';
+   return{ex:`a<sub>n</sub> = ${fmt(p.a)} · (${rl})<sup>${e}</sup>`,rec:`a<sub>${p.s}</sub> = ${fmt(p.a)}, &nbsp;a<sub>n+1</sub> = ${rl} · a<sub>n</sub>`,
+   words:p.r<0?`Multiplying by a negative ratio flips the sign each step, so the terms bounce above and below 0 while their size ${Math.abs(p.r)>1?'grows':'shrinks'}.`:p.r>1?`Each term is ${rl} times the one before. The jumps get bigger every step: that is exponential growth.`:`Each term is ${rl} of the one before. The terms shrink toward 0 but never reach it: that is exponential decay.`}},
+  work(p,n){const rl=RL[RS.indexOf(p.r)]??fmt(p.r),k=n-p.s;return `a<sub>${n}</sub> = ${fmt(p.a)} · (${rl})<sup>${k}</sup> = ${fmt(p.a)} · ${fmt(p.r**k,4)} = <b>${fmt(this.f(p,n),4)}</b>`},
+  far:10},
+ growth:{s:0,dp:2,time:1,intro:'<b>Exponential growth</b> increases by the same percent each period. A bank adds interest on your interest, so the amount added gets bigger every year. Compare it with simple interest, which adds the same dollar amount each year.',
+  params:[{k:'P',l:'Starting amount',num:1,v:1000},{k:'rate',l:'Growth rate per period (%)',min:.5,max:100,step:.5,v:5},{k:'N',l:'Periods to show',min:2,max:40,step:1,v:20}],
+  presets:[['Savings: $1,000 at 5% a year',{P:1000,rate:5,N:20,u:'$',tu:'year',x:'t (years)'}],['Bacteria doubling each hour',{P:100,rate:100,N:10,u:'bacteria',tu:'hour',x:'t (hours)'}],['U.S. population from 1790, 3% a year',{P:3.9,rate:3,N:40,u:'million people',tu:'year',x:'t (years after 1790)'}],['World population from 1950, 1.7% a year',{P:2.5,rate:1.7,N:40,u:'billion people',tu:'year',x:'t (years after 1950)'}]],
+  f:(p,t)=>p.P*(1+p.rate/100)**t,op:p=>'×'+fmt(1+p.rate/100,4),cmpL:'Show simple interest (adds the same amount each period)',
+  cmp:(p,t)=>p.P+p.P*p.rate/100*t,
+  forms(p){const r=p.rate/100,b=1+r;return{ex:`f(t) = ${fmt(p.P)}(1 + ${fmt(r,4)})<sup>t</sup> = ${fmt(p.P)}(${fmt(b,4)})<sup>t</sup>`,rec:`A<sub>0</sub> = ${fmt(p.P)}, &nbsp;A<sub>t+1</sub> = ${fmt(b,4)} · A<sub>t</sub>`,
+   words:`Growth factor b = 1 + ${fmt(r,4)} = ${fmt(b,4)}. Each ${p.tu} the amount is multiplied by ${fmt(b,4)}, which is ${fmt(p.rate)}% more than before.`}},
+  work(p,t){const b=1+p.rate/100;return `f(${t}) = ${fmt(p.P)}(${fmt(b,4)})<sup>${t}</sup> = <b>${fmt(this.f(p,t))}</b> ${p.u==='$'?'dollars':p.u}`},
+  mark(p){const t=Math.ceil(Math.log(2)/Math.log(1+p.rate/100));return{v:2*p.P,l:'Double the start',txt:`It first reaches double the start at t = ${t} ${p.tu}s.`}},
+  far:30},
+ decay:{s:0,dp:2,time:1,intro:'<b>Exponential decay</b> decreases by the same percent each period. The amount lost gets smaller every step, so the value shrinks toward 0 without ever reaching it.',
+  params:[{k:'P',l:'Starting amount',num:1,v:500},{k:'rate',l:'Decay rate per period (%)',min:1,max:90,step:1,v:20},{k:'N',l:'Periods to show',min:2,max:30,step:1,v:12}],
+  presets:[['Medicine: 500 mg, 20% leaves each hour',{P:500,rate:20,N:12,u:'mg',tu:'hour',x:'t (hours)'}],['Half-life: 800 g, halves each day',{P:800,rate:50,N:10,u:'g',tu:'day',x:'t (days)'}],['Car value: $25,000, 15% a year',{P:25000,rate:15,N:15,u:'$',tu:'year',x:'t (years)'}],['Bouncing ball: 200 cm, 40% lost',{P:200,rate:40,N:8,u:'cm',tu:'bounce',x:'t (bounces)'}]],
+  f:(p,t)=>p.P*(1-p.rate/100)**t,op:p=>'×'+fmt(1-p.rate/100,4),cmpL:'Show a linear drop of the same first amount',
+  cmp:(p,t)=>Math.max(0,p.P-p.P*p.rate/100*t),
+  forms(p){const r=p.rate/100,b=1-r;return{ex:`f(t) = ${fmt(p.P)}(1 − ${fmt(r,4)})<sup>t</sup> = ${fmt(p.P)}(${fmt(b,4)})<sup>t</sup>`,rec:`A<sub>0</sub> = ${fmt(p.P)}, &nbsp;A<sub>t+1</sub> = ${fmt(b,4)} · A<sub>t</sub>`,
+   words:`Decay factor b = 1 − ${fmt(r,4)} = ${fmt(b,4)}. Each ${p.tu} only ${fmt(100-p.rate)}% of the amount is left.`}},
+  work(p,t){const b=1-p.rate/100;return `f(${t}) = ${fmt(p.P)}(${fmt(b,4)})<sup>${t}</sup> = <b>${fmt(this.f(p,t))}</b> ${p.u==='$'?'dollars':p.u}`},
+  mark(p){const t=Math.ceil(Math.log(.5)/Math.log(1-p.rate/100));return{v:p.P/2,l:'Half the start',txt:`It first drops below half the start at t = ${t} ${p.tu}s.`}},
+  far:20}
+};
+const ST={};
+for(const [id,c] of Object.entries(EX)){
+ const k=id.slice(0,2),p={s:c.s,u:c.time?(id==='growth'?'$':'mg'):'',tu:id==='growth'?'year':'hour',x:id==='growth'?'t (years)':'t (hours)',cmp:false};
+ c.params.forEach(q=>p[q.k]=q.opts?q.opts[q.v]:q.v);
+ const st=ST[id]={p,reveal:p.N,timer:0};
+ const ctl=c.params.map(q=>q.num?`<div class="slider"><label for="${k}-${q.k}">${q.l}</label><input type="number" id="${k}-${q.k}" value="${q.v}" min="0" step="any"></div>`:
+  `<div class="slider"><label for="${k}-${q.k}">${q.l}<output id="${k}-${q.k}-o"></output></label><input type="range" id="${k}-${q.k}" min="${q.opts?0:q.min}" max="${q.opts?q.opts.length-1:q.max}" step="${q.opts?1:q.step}" value="${q.v}"></div>`).join('');
+ $('p-'+id).innerHTML=`<p class="big">${c.intro}</p>
+ <div class="lab"><div class="sheet">
+   <div class="tiles" id="${k}-tiles" aria-live="polite"></div>
+   <svg class="chart" id="${k}-svg" role="img" aria-label="Chart of the terms"></svg>
+   <div class="controls"><button class="btn pri" id="${k}-play">Play from the start</button><button class="btn" id="${k}-step">Next term</button><button class="btn" id="${k}-all">Show all</button></div>
+   ${c.cmp?`<label class="check"><input type="checkbox" id="${k}-cmp">${c.cmpL}</label>`:''}
+   <div class="facts" id="${k}-facts"></div>
+  </div>
+  <div class="side"><div class="sheet"><h3>Build the sequence</h3>${ctl}
+   ${c.time?'':`<div class="slider"><label for="${k}-s">First term number</label><select id="${k}-s"><option value="1">Start at n = 1</option><option value="0">Start at n = 0</option></select></div>`}
+   <p class="sub" style="margin-top:12px">Try one</p><div class="row" style="margin-top:4px">${c.presets.map((x,i)=>`<button class="chip" data-pre="${i}">${x[0]}</button>`).join('')}</div>
+   ${c.time?'<p class="note" id="'+k+'-unit"></p>':''}</div>
+  <div class="sheet"><h3>Formulas</h3>
+   <div class="f"><span class="lbl">Explicit: jump straight to any term</span><span id="${k}-ex"></span></div>
+   <div class="f"><span class="lbl">Recursive: start value, then the step rule</span><span id="${k}-rec"></span></div>
+   <p class="words" id="${k}-words"></p></div></div></div>
+ <div class="two"><div class="sheet"><h3>Your turn: predict</h3><p class="sub">Use the pattern, then check.</p>
+   <div class="q"><label for="${k}-y1" id="${k}-y1l"></label><div class="row" style="margin-top:0"><input class="ans" type="text" inputmode="decimal" id="${k}-y1"><button class="btn" id="${k}-c1">Check</button></div><div class="fb" id="${k}-f1"></div></div>
+   <div class="q"><label for="${k}-y2" id="${k}-y2l"></label><div class="row" style="margin-top:0"><input class="ans" type="text" inputmode="decimal" id="${k}-y2"><button class="btn" id="${k}-c2">Check</button></div><div class="fb" id="${k}-f2"></div></div>
+  </div>
+  <div class="sheet"><h3>Term finder</h3><p class="sub">Plug any ${c.time?'time t':'term number n'} into the explicit formula.</p>
+   <div class="row"><label for="${k}-fn">${c.time?'t =':'n ='}</label><input type="number" id="${k}-fn" value="${c.far}" min="0" max="200" style="width:6em"></div>
+   <div class="f work" id="${k}-fw"></div></div></div>`;
+ const P=$('p-'+id);
+ c.params.forEach(q=>{const el=$(`${k}-${q.k}`);el.addEventListener('input',()=>{let v=+el.value;
+   if(q.opts)v=q.opts[v];if(q.num&&!(v>0))return; if(q.k==='a'&&v===0&&id==='geometric')v=1;p[q.k]=v;st.reveal=p.N;stop();update()})});
+ if(!c.time)$(`${k}-s`).addEventListener('change',e=>{p.s=+e.target.value;update()});
+ if(c.cmp)$(`${k}-cmp`).addEventListener('change',e=>{p.cmp=e.target.checked;update()});
+ P.querySelectorAll('[data-pre]').forEach(b=>b.addEventListener('click',()=>{Object.assign(p,c.presets[+b.dataset.pre][1]);
+  c.params.forEach(q=>{$(`${k}-${q.k}`).value=q.opts?q.opts.indexOf(p[q.k]):p[q.k]});st.reveal=1;play()}));
+ function stop(){clearInterval(st.timer);st.timer=0}
+ function play(){stop();st.reveal=1;update(true);if(reduce){st.reveal=p.N;update();return}
+  st.timer=setInterval(()=>{if(st.reveal>=p.N)return stop();st.reveal++;update(true)},reduce?0:650)}
+ $(`${k}-play`).onclick=play;
+ $(`${k}-step`).onclick=()=>{stop();if(st.reveal<p.N){st.reveal++;update(true)}};
+ $(`${k}-all`).onclick=()=>{stop();st.reveal=p.N;update()};
+ function q2(){return c.time?p.N+5:c.far}
+ function check(i){const n=i===1?p.s+p.N:q2(),a=c.f(p,n),u=parseNum($(`${k}-y${i}`).value),fb=$(`${k}-f${i}`);
+  if(isNaN(u)){fb.className='fb tipb';fb.textContent='Type a number first.';return}
+  const ok=close(u,a);fb.className='fb '+(ok?'good':'badf');
+  if(ok){const key=k+i+lastQ;if(!GS.yt[key]){GS.yt[key]=1;GS.ytk[k]=1;addXP(i===1?10:15,'prediction');badges()}}
+  fb.innerHTML=(ok?'Correct. ':`Not quite: the answer is ${fmt(a,c.dp)}. `)+(i===1?`The last term shown is ${fmt(c.f(p,n-1),c.dp)}, then apply the step ${M(c.op(p))}.`:`<span class="work">${c.work(p,n)}</span>`);
+  if(ok&&i===1&&st.reveal<p.N+1){}}
+ $(`${k}-c1`).onclick=()=>check(1);$(`${k}-c2`).onclick=()=>check(2);
+ [1,2].forEach(i=>$(`${k}-y${i}`).addEventListener('keydown',e=>{if(e.key==='Enter')check(i)}));
+ $(`${k}-fn`).addEventListener('input',fw);
+ function fw(){let n=Math.round(+$(`${k}-fn`).value);if(!(n>=0)||n>200){$(`${k}-fw`).textContent='Pick a whole number from 0 to 200.';return}
+  $(`${k}-fw`).innerHTML=c.work(p,n)}
+ let lastQ='';
+ function update(anim){
+  c.params.forEach(q=>{const o=$(`${k}-${q.k}-o`);if(o)o.textContent=q.opts?q.lbls[q.opts.indexOf(p[q.k])]:fmt(p[q.k])+(q.k==='rate'?'%':'')});
+  const pts=[];for(let i=0;i<p.N;i++){const n=p.s+i;pts.push({n,v:c.f(p,n)})}
+  const tl=$(`${k}-tiles`),sym=c.time?'t':'n',tag=c.time?'':'a';
+  tl.innerHTML=pts.slice(0,Math.min(p.N,10)).map((t,i)=>(i?`<span class="op">${M(c.op(p))}</span>`:'')+
+   `<span class="tile${i>=st.reveal?' hid':''}${anim&&i===st.reveal-1?' new':''}"><small>${c.time?'t = '+t.n:tag+'<sub>'+t.n+'</sub>'}</small>${i<st.reveal?compact(t.v):'?'}</span>`).join('')+(p.N>10?'<span class="op">…</span>':'');
+  if(anim)setTimeout(()=>tl.querySelector('.new')?.classList.remove('new'),260);
+  const mk=c.mark?.(p);
+  chart($(`${k}-svg`),{pts,reveal:st.reveal,color:`var(--${k==='ar'?'ar':k==='ge'?'ge':k==='gr'?'gr':'de'})`,xl:c.time?p.x:'n (term number)',
+   cmp:c.cmp&&p.cmp?pts.map(t=>c.cmp(p,t.n)):null,hline:mk&&{v:mk.v,l:mk.l}});
+  const F=c.forms(p);$(`${k}-ex`).innerHTML=F.ex;$(`${k}-rec`).innerHTML=F.rec;$(`${k}-words`).innerHTML=F.words;
+  const last=pts[p.N-1].v,diff=last-pts[0].v;
+  let facts=[[fmt(pts[0].v,c.dp),'first term'],[fmt(last,c.dp),`term at ${sym} = ${pts[p.N-1].n}`]];
+  if(c.time){facts.push([fmt(c.f(p,1)-c.f(p,0),2),'added in the first period'],[fmt(last-c.f(p,p.N-2),2),'added in the last period']);
+   if(p.cmp)facts.push([fmt(c.cmp(p,p.N-1),2),'linear model at the end']);
+   $(`${k}-unit`).textContent=`Units: ${p.u}, one step = 1 ${p.tu}. ${mk.txt} Population presets are rounded models, not census counts.`}
+  else facts.push([fmt(diff,c.dp),'total change']);
+  $(`${k}-facts`).innerHTML=facts.map(f=>`<div class="fact"><b>${f[0]}</b><span>${f[1]}</span></div>`).join('');
+  const qk=JSON.stringify([p.a,p.d,p.r,p.P,p.rate,p.N,p.s]);
+  if(qk!==lastQ){lastQ=qk;[1,2].forEach(i=>{$(`${k}-y${i}`).value='';$(`${k}-f${i}`).textContent=''})}
+  $(`${k}-y1l`).innerHTML=c.time?`What is the value at t = ${p.s+p.N}, one step past the chart?`:`What is a<sub>${p.s+p.N}</sub>, the next term after the chart?`;
+  $(`${k}-y2l`).innerHTML=c.time?`Use the explicit formula: what is f(${q2()})? Round to 2 decimals.`:`Use the explicit formula: what is a<sub>${q2()}</sub>?`;
+  fw();
+ }
+ redraw[id]=()=>update();
+}
+
+/* ---------- pattern detective ---------- */
+const PRE=[['2, 5, 8, 11, 14','Arithmetic'],['3, 6, 12, 24, 48','Geometric'],['81, 27, 9, 3','Shrinking'],['1, 4, 9, 16, 25','Squares'],['1, 1, 2, 3, 5, 8','Fibonacci'],['50, 44, 38, 32','Going down']];
+$('pd-pre').innerHTML=PRE.map((x,i)=>`<button class="chip" data-i="${i}">${x[1]}</button>`).join('');
+$('pd-pre').querySelectorAll('button').forEach(b=>b.onclick=()=>{$('pd-in').value=PRE[+b.dataset.i][0];detect(1)});
+$('pd-circle').onclick=()=>{$('pd-in').value='1, 2, 4, 8, 16, 31';detect(1)};
+$('pd-go').onclick=()=>detect(1);$('pd-in').addEventListener('keydown',e=>{if(e.key==='Enter')detect(1)});
+const same=a=>a.length>0&&a.every(v=>Math.abs(v-a[0])<1e-9*Math.max(1,Math.abs(a[0])));
+let pdPts=null;
+function detect(user){
+ const t=$('pd-in').value.split(/[,;\s]+/).filter(Boolean).map(parseNum);
+ const out=$('pd-out');
+ if(t.length<3||t.some(isNaN)){out.innerHTML='<h3>Need more terms</h3><p class="words">Type at least 3 numbers separated by commas, like 4, 7, 10.</p>';$('pd-gaps').innerHTML='';$('pd-svg').innerHTML='';return}
+ const d=t.slice(1).map((v,i)=>v-t[i]),r=t.slice(1).map((v,i)=>t[i]===0?NaN:v/t[i]),d2=d.slice(1).map((v,i)=>v-d[i]);
+ const ar=same(d),ge=!ar&&r.every(isFinite)&&same(r),fib=t.length>=4&&t.slice(2).every((v,i)=>Math.abs(v-t[i]-t[i+1])<1e-9);
+ const cell=v=>`<span class="c">${fmt(v,3)}</span>`;
+ $('pd-gaps').innerHTML=`<div class="r t"><span class="h">Terms</span>${t.map(cell).join('')}</div><div class="r d"><span class="h">Differences</span>${d.map(v=>`<span class="c">${M(v>=0?'+'+fmt(v,3):fmt(v,3))}</span>`).join('')}</div><div class="r q"><span class="h">Ratios</span>${r.map(v=>`<span class="c">${isFinite(v)?'×'+fmt(v,3):'—'}</span>`).join('')}</div>`;
+ let next=[],h='';const a=t[0],n0=t.length;
+ if(ar){const D=d[0];for(let i=0;i<3;i++)next.push(t[n0-1]+D*(i+1));
+  h=`<div class="verdict" style="--k:var(--ar)"><strong>Arithmetic</strong>Every difference is ${M(pm(D).replace(' ',''))}, so you add the same amount each time.</div>
+  <div class="f" style="--k:var(--ar)"><span class="lbl">Explicit</span>a<sub>n</sub> = ${fmt(a,4)} ${pm(D)}(n − 1)</div><div class="f"><span class="lbl">Recursive</span>a<sub>1</sub> = ${fmt(a,4)}, &nbsp;a<sub>n+1</sub> = a<sub>n</sub> ${pm(D)}</div>`}
+ else if(ge){const R=r[0];for(let i=0;i<3;i++)next.push(t[n0-1]*R**(i+1));
+  h=`<div class="verdict" style="--k:var(--ge)"><strong>Geometric</strong>Every ratio is ×${fmt(R,4)}, so you multiply by the same number each time.</div>
+  <div class="f"><span class="lbl">Explicit</span>a<sub>n</sub> = ${fmt(a,4)} · ${par(R)}<sup>n − 1</sup></div><div class="f"><span class="lbl">Recursive</span>a<sub>1</sub> = ${fmt(a,4)}, &nbsp;a<sub>n+1</sub> = ${fmt(R,4)} · a<sub>n</sub></div>`}
+ else if(fib){for(let i=0;i<3;i++){const L=next.length?[...t,...next]:t;next.push(L[L.length-1]+L[L.length-2])}
+  h=`<div class="verdict" style="--k:var(--de)"><strong>Neither, but there is a rule</strong>Each term is the sum of the two before it, like the Fibonacci sequence.</div><div class="f"><span class="lbl">Recursive</span>a<sub>n+1</sub> = a<sub>n</sub> + a<sub>n−1</sub></div><p class="words">There is no constant difference or ratio, so it is not arithmetic or geometric.</p>`}
+ else if(d2.length>=2&&same(d2)){let dd=d.slice();for(let i=0;i<3;i++){dd.push(dd[dd.length-1]+d2[0]);next.push((next.length?next[next.length-1]:t[n0-1])+dd[dd.length-1])}
+  h=`<div class="verdict" style="--k:var(--de)"><strong>Neither arithmetic nor geometric</strong>The differences change, but they change by the same amount (${M(pm(d2[0]).replace(' ',''))}) each time. That is a quadratic pattern, like square numbers.</div>`}
+ else h=`<div class="verdict" style="--k:var(--de)"><strong>No simple rule found</strong>The differences and the ratios both change. ${t.join()==='1,2,4,8,16,31'?'This is the circle-regions sequence: it looked like doubling until the 6th term.':'Look for another rule, or check for a typo.'}</div>`;
+ if(next.length)h+=`<p class="words">If the rule holds, the next three terms are <b class="work">${next.map(v=>fmt(v,3)).join(', ')}</b>. They are the faded bars on the chart.</p>`;
+ out.innerHTML='<h3>What the detective found</h3>'+h;
+ if(user){const key=t.join(',');if(!GS.det.includes(key)){GS.det.push(key);if(GS.det.length>30)GS.det.shift();addXP(5,'new pattern');badges()}}
+ pdPts={pts:[...t,...next].map((v,i)=>({n:i+1,v})),ghost:n0,color:ar?'var(--ar)':ge?'var(--ge)':'var(--de)'};
+ chart($('pd-svg'),pdPts);
+}
+redraw.patterns=()=>pdPts&&chart($('pd-svg'),pdPts);
+
+/* ---------- practice ---------- */
+const nz=(a,b)=>{let v=0;while(!v)v=rnd(a,b);return v};
+function seqAr(){const a=rnd(-10,20),d=nz(-6,9);return{a,d,t:[0,1,2,3,4].map(i=>a+d*i)}}
+function seqGe(){const r=pick([2,3,-2,0.5,4]),a=r===.5?pick([64,96,160,48]):pick([1,2,3,5,-2]);return{a,r,t:[0,1,2,3].map(i=>a*r**i)}}
+const list=t=>`<span class="seq">${t.map(v=>fmt(v,4)).join(', ')}, …</span>`;
+const G={
+ nextAr(){const s=seqAr();return{c:'ar',q:`What is the next term?${list(s.t)}`,ans:s.a+5*s.d,hint:'Subtract any term from the one after it to find d.',ex:`The common difference is ${fmt(s.d)}, so the next term is ${fmt(s.t[4])} ${pm(s.d)} = ${fmt(s.a+5*s.d)}.`}},
+ nextGe(){const s=seqGe();return{c:'ge',q:`What is the next term?${list(s.t)}`,ans:s.a*s.r**4,hint:'Divide any term by the one before it to find r.',ex:`The common ratio is ${fmt(s.r)}, so the next term is ${fmt(s.t[3])} × ${par(s.r)} = ${fmt(s.a*s.r**4)}.`}},
+ findD(){const s=seqAr();return{c:'ar',q:`What is the common difference d?${list(s.t)}`,ans:s.d,hint:'d = (any term) − (the term before it).',ex:`${fmt(s.t[1])} − ${par(s.t[0])} = ${fmt(s.d)}, and every other gap matches.`}},
+ findR(){const s=seqGe();return{c:'ge',q:`What is the common ratio r?${list(s.t)}`,ans:s.r,hint:'r = (any term) ÷ (the term before it). Fractions like 1/2 are fine.',ex:`${fmt(s.t[1])} ÷ ${par(s.t[0])} = ${fmt(s.r)}, and every other ratio matches.`}},
+ nth(){const a=rnd(-5,15),d=nz(-4,7),n=rnd(12,40);return{c:'ar',q:`An arithmetic sequence has a<sub>1</sub> = ${fmt(a)} and d = ${fmt(d)}. What is a<sub>${n}</sub>?`,ans:a+d*(n-1),hint:'Use a<sub>n</sub> = a<sub>1</sub> + d(n − 1). Watch out: it is n − 1 steps, not n.',ex:`a<sub>${n}</sub> = ${fmt(a)} ${pm(d)}(${n} − 1) = ${fmt(a)} ${pm(d*(n-1))} = ${fmt(a+d*(n-1))}.`}},
+ exAr(){const s=seqAr(),{a,d}=s;return{c:'ar',mc:[`a\u2099 = ${fmt(a)} ${pm(d)}(n − 1)`,`a\u2099 = ${fmt(d)} ${pm(a)}(n − 1)`,`a\u2099 = ${fmt(a)} ${pm(d)}n`,`a\u2099 = ${fmt(a)} · ${par(d)}ⁿ⁻¹`],q:`Which explicit formula fits this sequence, starting at n = 1?${list(s.t)}`,hint:'Check your choice: n = 1 must give the first term, and n = 2 the second.',ex:`It starts at ${fmt(a)} and adds ${fmt(d)} each step. At n = 1 the (n − 1) part is 0, so the formula gives ${fmt(a)}.`}},
+ exGe(){const s=seqGe(),{a,r}=s;return{c:'ge',mc:[`a\u2099 = ${fmt(a)} · ${par(r)}ⁿ⁻¹`,`a\u2099 = ${par(r)} · ${par(a)}ⁿ⁻¹`,`a\u2099 = ${fmt(a)} · ${par(r)}ⁿ`,`a\u2099 = ${fmt(a)} ${pm(r)}(n − 1)`],q:`Which explicit formula fits this sequence, starting at n = 1?${list(s.t)}`,hint:'The first term is the number out front, and the ratio is the base of the power.',ex:`Start at ${fmt(a)}, multiply by ${fmt(r)} each step. At n = 1 the exponent is 0, which gives ${fmt(a)}.`}},
+ recAr(){const s=seqAr(),{a,d}=s;return{c:'ar',mc:[`a\u2099₊₁ = a\u2099 ${pm(d)}`,`a\u2099₊₁ = ${par(d)} · a\u2099`,`a\u2099₊₁ = a\u2099 ${pm(a)}`,`a\u2099₊₁ = a\u2099 ${pm(-d)}`],q:`Which recursive rule fits, with a<sub>1</sub> = ${fmt(a)}?${list(s.t)}`,hint:'A recursive rule says how to get the next term from the current one.',ex:`Each term is the one before it ${pm(d)}.`}},
+ recGe(){const s=seqGe(),{a,r}=s;return{c:'ge',mc:[`a\u2099₊₁ = ${par(r)} · a\u2099`,`a\u2099₊₁ = a\u2099 ${pm(r)}`,`a\u2099₊₁ = ${fmt(a)} · a\u2099`,`a\u2099₊₁ = a\u2099 ${pm(s.t[1]-a)}`],q:`Which recursive rule fits, with a<sub>1</sub> = ${fmt(a)}?${list(s.t)}`,hint:'Is the same amount added, or is each term multiplied by the same number?',ex:`Each term is ${fmt(r)} times the one before. The "add ${fmt(s.t[1]-a)}" rule only works for the first step.`}},
+ kind(){const k=pick(['Arithmetic','Geometric','Neither']);let t;
+  if(k==='Arithmetic')t=seqAr().t;else if(k==='Geometric')t=seqGe().t;else{const c=rnd(0,4);t=pick([[1,4,9,16,25].map(v=>v+c),[1,3,6,10,15],[1,1,2,3,5,8],[2,3,5,8,12]])}
+  return{c:'mix',mc:['Arithmetic','Geometric','Neither'],ans0:k,q:`What kind of sequence is this?${list(t)}`,hint:'Check the differences first, then the ratios.',ex:k==='Arithmetic'?'The differences are all the same.':k==='Geometric'?'The ratios are all the same.':'Neither the differences nor the ratios stay the same.'}},
+ bank(){const P=pick([500,800,1000,1500,2000,2500]),r=pick([2,3,4,5,6,8]),t=rnd(2,6),A=P*(1+r/100)**t;return{c:'ex',q:`You deposit $${fmt(P)} in an account that pays ${r}% interest once a year. What is the balance after ${t} years? Round to the nearest cent.`,ans:Math.round(A*100)/100,hint:`Multiply by the growth factor 1 + ${r/100} once for each year.`,ex:`${fmt(P)}(1.${String(r).padStart(2,'0')})<sup>${t}</sup> = $${A.toFixed(2)}. Simple interest would give only $${(P+P*r/100*t).toFixed(2)}.`}},
+ gd(f){const up=f??Math.random()<.5,p=pick([3,4,6,8,12,15,25]),b=up?1+p/100:1-p/100,A=pick([800,1200,450,6000]);
+  return{c:'ex',mc:[`${up?'Growth':'Decay'}, ${p}% per year`,`${up?'Decay':'Growth'}, ${p}% per year`,`${up?'Growth':'Decay'}, ${fmt(b*100)}% per year`,`${up?'Decay':'Growth'}, ${fmt(b*100)}% per year`],q:`The model is f(t) = ${fmt(A)}(${fmt(b,2)})<sup>t</sup>, with t in years. Growth or decay, and at what rate?`,hint:'Compare the base with 1. The rate is the distance from 1.',ex:`The base ${fmt(b,2)} is ${up?'more':'less'} than 1, so it is ${up?'growth':'decay'}. ${fmt(b,2)} = 1 ${up?'+':'−'} ${fmt(p/100,2)}, so the rate is ${p}%.`}},
+ model(f){const up=f??Math.random()<.5,P=pick([12000,8500,40000,2600]),p=pick([2,3,4,5,7]);const b=up?1+p/100:1-p/100,w=up?'grows':'shrinks';
+  return{c:'ex',mc:[`f(t) = ${fmt(P)}(${fmt(b,2)})ᵗ`,`f(t) = ${fmt(P)}(${fmt(p/100,2)})ᵗ`,`f(t) = ${fmt(P)}(${fmt(up?1+p/10:1-p/10,2)})ᵗ`,`f(t) = ${fmt(P)} ${up?'+':'−'} ${fmt(p/100,2)}t`],q:`A town has ${fmt(P)} people and ${w} by ${p}% each year. Which function models the population after t years?`,hint:`Start with 1 (all of last year) and ${up?'add':'subtract'} the rate as a decimal.`,ex:`${p}% = ${fmt(p/100,2)}, so the factor is 1 ${up?'+':'−'} ${fmt(p/100,2)} = ${fmt(b,2)}.`}},
+ half(){const A=pick([200,400,640,1000]),h=pick([2,4,6,8]),k=rnd(2,5),T=h*k;return{c:'ex',q:`A ${A} mg dose of medicine halves every ${h} hours. How many mg are left after ${T} hours?`,ans:A/2**k,hint:`How many ${h}-hour halvings fit in ${T} hours?`,ex:`${T} ÷ ${h} = ${k} halvings, so ${A}(1/2)<sup>${k}</sup> = ${fmt(A/2**k,4)} mg.`}}
+};
+G.nextPat=()=>{const P=pick([[[1,4,9,16,25],36,'These are square numbers: 6 × 6 = 36.'],[[1,3,6,10,15],21,'The differences grow by 1 each time (+2, +3, +4, +5), so add 6.'],[[1,1,2,3,5,8],13,'Each term is the sum of the two before it: 5 + 8 = 13.'],[[2,4,8,16,32],64,'Each term doubles: 32 × 2 = 64.'],[[5,10,15,20,25],30,'Add 5 each time.'],[[100,90,80,70,60],50,'Subtract 10 each time.'],[[2,6,18,54],162,'Multiply by 3 each time: 54 × 3 = 162.'],[[3,5,9,15,23],33,'The differences are +2, +4, +6, +8, so add 10 next.']]);
+ return{c:'mix',q:`What comes next?${list(P[0])}`,ans:P[1],hint:'Look at the differences first. If they change, look at the ratios or at how the differences change.',ex:P[2]}};
+G.dep=()=>{const P=pick([18000,24000,30000]),r=pick([10,12,15,20]),t=rnd(2,5),A=P*(1-r/100)**t;return{c:'ex',q:`A car bought for $${fmt(P)} loses ${r}% of its value every year. What is it worth after ${t} years? Round to the nearest cent.`,ans:Math.round(A*100)/100,hint:`Each year ${100-r}% of the value is left, so multiply by ${fmt(1-r/100,2)} once per year.`,ex:`${fmt(P)}(${fmt(1-r/100,2)})<sup>${t}</sup> = $${A.toFixed(2)}.`}};
+G.gdUp=()=>G.gd(true);G.gdDn=()=>G.gd(false);G.modelUp=()=>G.model(true);G.modelDn=()=>G.model(false);
+const CATS=[['all','All'],['ar','Arithmetic'],['ge','Geometric'],['ex','Growth and decay']];
+const BY={ar:['nextAr','findD','nth','exAr','recAr'],ge:['nextGe','findR','exGe','recGe'],ex:['bank','gd','model','half','dep'],mix:['kind','nextPat']};
+const ALL=[...BY.ar,...BY.ge,...BY.ex,...BY.mix];
+const LEVELS=[
+ {name:'Pattern Patrol',c:'--pa',keys:BY.mix,d:'Spot the type and find the next term'},
+ {name:'Arithmetic Avenue',c:'--ar',keys:BY.ar,d:'Common differences and linear formulas'},
+ {name:'Geometric Gorge',c:'--ge',keys:BY.ge,d:'Common ratios and exponential formulas'},
+ {name:'Growth Grove',c:'--gr',keys:['bank','gdUp','modelUp','bank'],d:'Interest and population growth'},
+ {name:'Decay Dunes',c:'--de',keys:['half','dep','gdDn','modelDn'],d:'Half-life, medicine and depreciation'},
+ {name:'Boss: The Mix',c:'--ge',keys:ALL,d:'Everything from Topic A'}];
+const QN=5;
+let mode='levels',cat='all',cur=null,run=null,lastLv=0,sp=null;
+const starStr=n=>'★'.repeat(n)+'☆'.repeat(3-n);
+const unlocked=i=>i===0||(GS.stars[i]||0)>0;
+$('q-modes').innerHTML=[['levels','Quest levels'],['sprint','60-second sprint'],['free','Free practice']].map(([k,l])=>`<button class="chip" data-m="${k}" aria-pressed="${k===mode}">${l}</button>`).join('');
+$('q-modes').querySelectorAll('button').forEach(b=>b.onclick=()=>setMode(b.dataset.m));
+$('pr-cats').innerHTML=CATS.map(([k,l])=>`<button class="chip" data-c="${k}" aria-pressed="${k==='all'}">${l}</button>`).join('');
+$('pr-cats').querySelectorAll('button').forEach(b=>b.onclick=()=>{cat=b.dataset.c;$('pr-cats').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));nextQ()});
+function setMode(m){mode=m;stopSprint();run=null;$('q-modes').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.m===m));
+ $('pr-cats').hidden=m!=='free';$('q-map').hidden=m!=='levels';renderMap();
+ if(m==='levels')intro('Pick a level on the map','Each level has 5 questions. Get 3 right to earn a star and unlock the next level. 5 out of 5 earns all three stars.');
+ else if(m==='sprint')intro('60-second sprint',`Answer as many questions as you can before time runs out. Your best is <b>${GS.sprint}</b>.`,'Start the clock',startSprint);
+ else nextQ();}
+function intro(h,t,btn,fn){cur=null;$('q-title').textContent='';$('q-prog').innerHTML='';
+ $('pr-q').innerHTML=`<div class="result"><h3>${h}</h3><p class="words">${t}</p></div>`;$('pr-fb').className='fb';$('pr-fb').textContent='';
+ $('pr-a').innerHTML=btn?`<div class="controls" style="justify-content:center"><button class="btn pri" id="q-go">${btn}</button></div>`:'';if(btn)$('q-go').onclick=fn;
+ $('pr-hint').hidden=$('pr-next').hidden=true}
+function renderMap(){$('q-map').innerHTML=LEVELS.map((L,i)=>{const u=unlocked(i),s=GS.stars[i+1]||0;
+  return `<button class="node${run&&run.lv===i+1?' cur':''}" data-l="${i+1}" style="--c:var(${L.c})" ${u?'':'disabled'}><span class="num">Level ${i+1}${u?'':' · locked'}</span><b>${L.name}</b><span class="sub">${L.d}</span><span class="stars" aria-label="${s} of 3 stars">${starStr(s)}</span></button>`}).join('');
+ $('q-map').querySelectorAll('.node').forEach(b=>b.onclick=()=>startLevel(+b.dataset.l))}
+function startLevel(l){if(!unlocked(l-1))return;run={lv:l,res:[]};lastLv=l;renderMap();nextQ();$('q-play').scrollIntoView({behavior:reduce?'auto':'smooth',block:'nearest'})}
+function prog(){if(mode==='levels'&&run)$('q-prog').innerHTML=`<span class="dots">${Array.from({length:QN},(_,i)=>`<i class="${i<run.res.length?(run.res[i]?'ok':'no'):i===run.res.length?'now':''}"></i>`).join('')}</span>`;
+ else if(mode==='sprint'&&sp)$('q-prog').innerHTML=`<span class="timer" id="q-timer">${Math.max(0,Math.ceil((sp.end-Date.now())/1000))}s</span> <span class="score">Score <b>${sp.score}</b></span>`;
+ else $('q-prog').innerHTML=''}
+function nextQ(){if(mode==='levels'&&!run)return setMode('levels');
+ const keys=mode==='levels'?LEVELS[run.lv-1].keys:mode==='sprint'?ALL:cat==='all'?[...ALL,'kind']:BY[cat];
+ cur=G[pick(keys)]();cur.done=0;
+ const pal={ar:'--ar',ge:'--ge',ex:'--gr',mix:'--de'}[cur.c];$('p-practice').style.setProperty('--k',`var(${pal})`);
+ $('q-title').textContent=mode==='levels'?`Level ${run.lv}: ${LEVELS[run.lv-1].name} · question ${run.res.length+1} of ${QN}`:{ar:'Arithmetic',ge:'Geometric',ex:'Growth and decay',mix:'Patterns'}[cur.c];prog();
+ $('pr-q').innerHTML=`<p class="pq">${cur.q}</p>`;
+ $('pr-fb').className='fb';$('pr-fb').textContent='';$('pr-hint').hidden=mode==='sprint';$('pr-next').hidden=false;
+ $('pr-next').textContent=mode==='sprint'?'Skip':'Next question';$('pr-next').disabled=mode==='levels';
+ if(cur.mc){cur.right=cur.ans0||cur.mc[0];const ch=cur.ans0?cur.mc:shuffle([...new Set(cur.mc)]);
+  $('pr-a').innerHTML=`<div class="mc">${ch.map(x=>`<button>${M(x)}</button>`).join('')}</div>`;
+  $('pr-a').querySelectorAll('button').forEach((b,i)=>b.onclick=()=>{if(cur.done)return;const ok=ch[i]===cur.right;b.classList.add(ok?'right':'wrong');
+   if(!ok)$('pr-a').querySelectorAll('button').forEach((x,j)=>{if(ch[j]===cur.right)x.classList.add('right')});mark(ok)})}
+ else{$('pr-a').innerHTML=`<div class="row"><input class="ans" type="text" inputmode="decimal" id="pr-in" aria-label="Your answer"><button class="btn pri" id="pr-ck">Check</button></div>`;
+  const go=()=>{if(cur.done)return;const u=parseNum($('pr-in').value);if(isNaN(u)){$('pr-fb').className='fb tipb';$('pr-fb').textContent='Type a number first.';return}mark(close(u,cur.ans))};
+  $('pr-ck').onclick=go;$('pr-in').addEventListener('keydown',e=>{if(e.key==='Enter')go()});if(mode==='sprint')$('pr-in').focus()}
+}
+function mark(ok){if(cur.done)return;cur.done=1;GS.n++;
+ if(ok){GS.c++;GS.s++;GS.best=Math.max(GS.best,GS.s);GS.cnt[cur.c]=(GS.cnt[cur.c]||0)+1;addXP(mode==='sprint'?5:10+(GS.s>=3?5:0),GS.s>=3?`streak ${GS.s}`:'')}
+ else{GS.s=0;gsave();hud()}
+ badges();stats();
+ const fb=$('pr-fb');fb.className='fb '+(ok?'good':'badf');fb.innerHTML=(ok?'<b>Correct.</b> ':`<b>Not quite.</b> The answer is ${cur.mc?M(cur.right):fmt(cur.ans,4)}. `)+cur.ex;
+ if(mode==='levels'){run.res.push(ok);prog();$('pr-next').disabled=false;if(run.res.length>=QN)$('pr-next').textContent='See results'}
+ if(mode==='sprint'&&sp){sp.score+=ok?1:0;prog();const s=sp;setTimeout(()=>{if(sp===s&&Date.now()<sp.end)nextQ()},ok?600:1800)}}
+function results(){const r=run.res.filter(Boolean).length,st=r>=5?3:r>=4?2:r>=3?1:0,lv=run.lv,prev=GS.stars[lv]||0;
+ if(st>prev){GS.stars[lv]=st;gsave();addXP(25*(st-prev),'new stars')}
+ badges();stats();run=null;renderMap();cur=null;$('q-prog').innerHTML='';$('q-title').textContent=`Level ${lv}: ${LEVELS[lv-1].name}`;
+ const nx=lv<LEVELS.length&&unlocked(lv);
+ $('pr-q').innerHTML=`<div class="result"><div class="stars">${starStr(st)}</div><h3>${r} of ${QN} right</h3><p class="words">${st?(lv===LEVELS.length?'You beat the boss level. You are a sequence master.':nx?`Level ${lv+1} is unlocked.`:''):'You need 3 right to earn a star. Read the explanations and try again.'}</p></div>`;
+ $('pr-a').innerHTML=`<div class="controls" style="justify-content:center"><button class="btn" id="q-again">Play again</button>${nx&&lv<LEVELS.length?`<button class="btn pri" id="q-nextlv">Next level</button>`:''}</div>`;
+ $('q-again').onclick=()=>startLevel(lv);if($('q-nextlv'))$('q-nextlv').onclick=()=>startLevel(lv+1);
+ $('pr-hint').hidden=$('pr-next').hidden=true;$('pr-fb').className='fb';$('pr-fb').textContent=''}
+function startSprint(){stopSprint();sp={end:Date.now()+60000,score:0};sp.t=setInterval(()=>{if(Date.now()>=sp.end)endSprint();else{const e=$('q-timer');if(e)e.textContent=Math.ceil((sp.end-Date.now())/1000)+'s'}},250);nextQ()}
+function stopSprint(){if(sp){clearInterval(sp.t);sp=null}}
+function endSprint(){const s=sp.score;stopSprint();const best=s>GS.sprint;if(best){GS.sprint=s;gsave()}badges();
+ stats();intro(`Time! You scored ${s}`,best&&s>0?'That is a new personal best.':`Your best is <b>${GS.sprint}</b>. Can you beat it?`,'Go again',startSprint)}
+$('pr-next').onclick=()=>{if(mode==='levels'&&run){if(!cur||!cur.done)return;if(run.res.length>=QN)return results()}nextQ()};
+$('pr-hint').onclick=()=>{if(cur&&!cur.done){$('pr-fb').className='fb tipb';$('pr-fb').innerHTML='<b>Hint:</b> '+cur.hint}};
+function stats(){$('pr-score').innerHTML=`<span><b>${GS.c}</b> of ${GS.n} correct</span><span>Best streak <b>${GS.best}</b></span><span>Sprint best <b>${GS.sprint}</b></span><span>Stars <b>${Object.values(GS.stars).reduce((a,b)=>a+b,0)}</b> of 18</span>`}
+$('q-reset').onclick=()=>{$('q-reset-ok').hidden=false};
+$('q-reset-no').onclick=()=>{$('q-reset-ok').hidden=true};
+$('q-reset-yes').onclick=()=>{Object.assign(GS,fresh());gsave();hud();badges();stats();$('q-reset-ok').hidden=true;setMode(mode)};
+
+/* ---------- boot ---------- */
+TABS.forEach(([t])=>$('t-'+t).onclick=()=>show(t));
+addEventListener('hashchange',()=>show(location.hash.slice(1)));
+hud();badges();stats();setMode('levels');detect();
+show(location.hash.slice(1)||'arithmetic');
+const ro=new ResizeObserver(()=>{const id=TABS.find(([t])=>!$('p-'+t).hidden)?.[0];id&&redraw[id]?.()});ro.observe(document.querySelector('.wrap'));
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body></html>
